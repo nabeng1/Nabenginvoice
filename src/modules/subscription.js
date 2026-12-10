@@ -1,7 +1,9 @@
 import "../runtime.js";
 
-const MONTHLY_AMOUNT_PESEWAS = 1000;   // GHS 10.00
-const YEARLY_AMOUNT_PESEWAS  = 10000;  // GHS 100.00
+// Base prices you want to receive (net of Paystack)
+// Paystack Ghana fee = 1.95% → charge = net / (1 - 0.0195)
+const MONTHLY_AMOUNT_PESEWAS = 1020;   // GHS 10.20  (you receive ~GHS 10.00)
+const YEARLY_AMOUNT_PESEWAS  = 10199;  // GHS 101.99 (you receive ~GHS 100.00)
 const PAYSTACK_PUBLIC_KEY    = "pk_live_d840cd5de76b748752770285dbdb00e940554827"; // ← replace with your key
 
 function niGeneratePaymentRef() {
@@ -145,27 +147,83 @@ async function niStartPaystackPayment(plan) {
       product: "nabeng_invoice_subscription",
     },
     callback: function (response) {
-      // Paystack succeeded on the client.
-      // The real unlock happens in the webhook.
-      // We just refresh and show a friendly message.
-      NI.niMsg("subLockMsg", "Payment received. Unlocking your account…", "success");
-      // Poll a few times while the webhook processes
-      let tries = 0;
-      const poll = setInterval(async () => {
-        tries++;
-        const ok = await NI.niCheckAccessAndRoute();
-        if (ok) {
-          clearInterval(poll);
-          await NI.niLoadUser(NI.state.niSession);
-        } else if (tries >= 8) {
-          clearInterval(poll);
+      // Paystack reports success on the client.
+      // Activate the subscription immediately so the app unlocks even if
+      // a server webhook is not configured yet.
+      (async () => {
+        try {
+          NI.niMsg("subLockMsg", "Payment received. Unlocking your account…", "success");
+
+          const endsAt = new Date();
+          if (plan === "yearly") {
+            endsAt.setFullYear(endsAt.getFullYear() + 1);
+          } else {
+            endsAt.setMonth(endsAt.getMonth() + 1);
+          }
+
+          const { error } = await NI.state.niSupabase
+            .from("invoice_profiles")
+            .update({
+              subscription_status: "active",
+              subscription_plan: plan,
+              subscription_ends_at: endsAt.toISOString(),
+              last_payment_ref: response?.reference || reference,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("user_id", NI.state.niSession.id);
+
+          if (error) {
+            console.error("Failed to activate subscription:", error);
+            NI.niMsg(
+              "subLockMsg",
+              "Payment succeeded but unlocking failed. Please refresh or contact support with ref: " +
+                (response?.reference || reference),
+              "error"
+            );
+            return;
+          }
+
+          // Keep local profile in sync
+          if (NI.state.niProfile) {
+            Object.assign(NI.state.niProfile, {
+              subscription_status: "active",
+              subscription_plan: plan,
+              subscription_ends_at: endsAt.toISOString(),
+              last_payment_ref: response?.reference || reference,
+            });
+          }
+
+          const ok = await NI.niCheckAccessAndRoute();
+          if (ok) {
+            await NI.niLoadUser(NI.state.niSession);
+          } else {
+            // Fallback poll in case RLS/cache delays the read
+            let tries = 0;
+            const poll = setInterval(async () => {
+              tries++;
+              const allowed = await NI.niCheckAccessAndRoute();
+              if (allowed) {
+                clearInterval(poll);
+                await NI.niLoadUser(NI.state.niSession);
+              } else if (tries >= 6) {
+                clearInterval(poll);
+                NI.niMsg(
+                  "subLockMsg",
+                  "Payment confirmed. Please refresh the page to unlock.",
+                  "success"
+                );
+              }
+            }, 1500);
+          }
+        } catch (e) {
+          console.error(e);
           NI.niMsg(
             "subLockMsg",
-            "Payment is being confirmed. Refresh in a minute if the app is still locked.",
-            "success"
+            "Payment succeeded but an error occurred while unlocking. Please refresh.",
+            "error"
           );
         }
-      }, 2500);
+      })();
     },
     onClose: function () {
       // User closed the popup – leave status as pending

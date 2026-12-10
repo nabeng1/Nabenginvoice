@@ -74,38 +74,68 @@ function niUpdateHomeDashboard(data){
     const el=NI.$(id); if(el){ el.classList.remove('up','down'); el.classList.add(invs.length?'up':'neutral'); }
   });
 
-  // Monthly revenue chart (last 9 months)
+  // Monthly revenue chart (last 9 months, including current)
+  // Default selection = current month. Bars are clickable to switch months.
   const chart=NI.$('monthlyRevenueChart');
   if(chart){
     const months=[];
     const now=new Date();
+    const currentKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
     for(let i=8;i>=0;i--){
       const d=new Date(now.getFullYear(),now.getMonth()-i,1);
       const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
       const label=d.toLocaleString('en',{month:'short'});
-      months.push({key,label,total:0});
+      const fullLabel=d.toLocaleString('en',{month:'long',year:'numeric'});
+      months.push({key,label,fullLabel,total:0});
     }
     invs.forEach(inv=>{
       const raw=inv.invoice_date||inv.created_at||'';
       if(!raw)return;
       const d=new Date(raw);
-      if(isNaN(d))return;
+      if(isNaN(d.getTime()))return;
       const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
       const m=months.find(x=>x.key===key);
       if(m)m.total+=Number(inv.total)||0;
     });
+
+    // Keep previous selection if still in range; otherwise use current month
+    const prevKey=NI.state.niSelectedRevenueMonth;
+    const selectedKey=(prevKey&&months.some(m=>m.key===prevKey))?prevKey:currentKey;
+    NI.state.niSelectedRevenueMonth=selectedKey;
+    NI.state.niRevenueMonths=months;
+    NI.state.niRevenueCurrency=currency;
+
     const max=Math.max(...months.map(m=>m.total),1);
-    const peakIdx=months.reduce((best,m,i)=>m.total>months[best].total?i:best,0);
-    chart.innerHTML=months.map((m,i)=>{
-      const h=Math.max(8,Math.round((m.total/max)*140));
-      return `<div class="ni-bar-col">
-        <div class="ni-bar ${i===peakIdx&&m.total>0?'is-peak':''}" style="height:${h}px" title="${NI.niEscape(currency)} ${NI.niMoney(m.total)}"></div>
-        <span class="ni-bar-label">${NI.niEscape(m.label)}</span>
+    chart.innerHTML=months.map((m)=>{
+      const isSelected=m.key===selectedKey;
+      const h=m.total>0?Math.max(10,Math.round((m.total/max)*140)):6;
+      return `<div class="ni-bar-col" data-month-key="${NI.niEscape(m.key)}" role="button" tabindex="0" title="${NI.niEscape(m.fullLabel)}: ${NI.niEscape(currency)} ${NI.niMoney(m.total)}" style="cursor:pointer">
+        <div class="ni-bar ${isSelected?'is-peak is-selected':''}" style="height:${h}px"></div>
+        <span class="ni-bar-label ${isSelected?'is-selected-label':''}">${NI.niEscape(m.label)}</span>
       </div>`;
     }).join('');
-    const yearTotal=months.reduce((s,m)=>s+m.total,0);
-    set('monthlyRevenueTotal',currency+' '+NI.niMoney(yearTotal));
-    set('monthlyRevenueBadge',now.getFullYear().toString());
+
+    const selected=months.find(m=>m.key===selectedKey)||months[months.length-1];
+    const monthName=selected
+      ? selected.fullLabel.split(' ')[0]
+      : now.toLocaleString('en',{month:'long'});
+    set('monthlyRevenueTitle', monthName + ' Revenue');
+    set('monthlyRevenueTotal',currency+' '+NI.niMoney(selected?selected.total:0));
+    set('monthlyRevenueBadge',selected?selected.fullLabel:now.getFullYear().toString());
+
+    // Click / keyboard: move blue selection + update that month's total
+    chart.querySelectorAll('.ni-bar-col').forEach(col=>{
+      const activate=()=>{
+        const key=col.getAttribute('data-month-key');
+        if(!key||key===NI.state.niSelectedRevenueMonth)return;
+        NI.state.niSelectedRevenueMonth=key;
+        NI.niUpdateHomeDashboard(invs);
+      };
+      col.addEventListener('click',activate);
+      col.addEventListener('keydown',e=>{
+        if(e.key==='Enter'||e.key===' '){ e.preventDefault(); activate(); }
+      });
+    });
   }
 
   // Activities from recent invoices
@@ -175,10 +205,14 @@ async function niOpenSavedInvoice(id){
   const {data,error}=await NI.state.niSupabase.from('invoices').select('*').eq('id',id).eq('user_id',NI.state.niSession.id).single();
   if(error){alert(error.message);return;}
   NI.state.niEditingInvoiceId=data.id; NI.state.niCurrentInvoice=data;
-  NI.state.items=Array.isArray(data.items)?data.items.map(x=>({qty:x.qty||'',desc:x.desc||'',rate:x.rate??''})):[];
-  if(!NI.state.items.length)NI.state.items=[{qty:'',desc:'',rate:''}];
+  const allItems=Array.isArray(data.items)?data.items:[];
+  const workItem=allItems.find(x=>x && x.category==='workmanship');
+  const materialItems=allItems.filter(x=>x && x.category!=='workmanship').map(x=>({qty:x.qty||'',desc:x.desc||'',rate:x.rate??''}));
+  NI.state.items=materialItems.length?materialItems:[{qty:'',desc:'',rate:''}];
   const set=(id,val)=>{const el=NI.$(id);if(el)el.value=val??'';};
   NI.niApplySignatureToEditor(data.signature_url||NI.state.niProfile?.signature_url||'');set('invoiceCustomer',data.customer_id||'');set('clientName',data.client_name);set('clientAddress',data.client_address);set('clientNumber',data.client_number);set('invDate',data.invoice_date);set('invNumber',data.invoice_number);set('currency',data.currency||'Ghc');set('invDueDate',data.due_date);set('invAmountPaid',data.amount_paid??0);set('invPaymentDate',data.payment_date);set('invPaymentMethod',data.payment_method);set('invPaymentStatus',NI.niNormalStatus(data.status));set('invDiscountType',data.discount_type||'none');set('invDiscountValue',data.discount_value??0);set('invTaxRate',data.tax_rate??0);
+  set('workmanshipDesc', workItem?.desc || '');
+  set('workmanshipAmount', workItem?.rate ?? 0);
   NI.niOpenEditor(); NI.renderItemRows(); NI.renderPreview(); NI.niUpdatePaymentPreview();
 }
 
@@ -193,7 +227,7 @@ async function niDeleteInvoice(id){
 function niNewInvoice(){
   NI.state.niEditingInvoiceId=null; NI.state.niCurrentInvoice=null;
   NI.state.items=Array.from({length:10},()=>({qty:'',desc:'',rate:''}));
-  ['invoiceCustomer','clientName','clientAddress','clientNumber','invNumber','invDueDate','invPaymentDate'].forEach(id=>{const el=NI.$(id);if(el)el.value='';});
+  ['invoiceCustomer','clientName','clientAddress','clientNumber','invNumber','invDueDate','invPaymentDate','workmanshipDesc'].forEach(id=>{const el=NI.$(id);if(el)el.value='';});
   NI.$('invDate').value=NI.niToday();
   NI.$('invDueDate').value=NI.niToday();
   NI.$('currency').value='Ghc';
@@ -201,13 +235,19 @@ function niNewInvoice(){
   NI.$('invPaymentStatus').value='unpaid';
   NI.$('invPaymentMethod').value='';
   NI.$('invDiscountType').value='none';NI.$('invDiscountValue').value='0';NI.$('invTaxRate').value='0';
+  if(NI.$('workmanshipAmount'))NI.$('workmanshipAmount').value='0';
   NI.renderItemRows(); NI.renderPreview(); NI.niUpdatePaymentPreview();
   NI.niGenerateInvoiceNumber();
 }
 
 async function niSaveInvoiceRecord(){
   if(!NI.state.niSupabase||!NI.state.niSession)return null;
-  const cleanItems=NI.state.items.filter(x=>x.qty||x.desc||x.rate).map(x=>({qty:x.qty||'',desc:x.desc||'',rate:x.rate||''}));
+  const cleanItems=NI.state.items.filter(x=>x.qty||x.desc||x.rate).map(x=>({qty:x.qty||'',desc:x.desc||'',rate:x.rate||'',category:'material'}));
+  const workAmt=Math.max(0,Number(NI.$('workmanshipAmount')?.value)||0);
+  const workDesc=(NI.$('workmanshipDesc')?.value||'').trim()||'Workmanship';
+  if(workAmt>0){
+    cleanItems.push({qty:'1',desc:workDesc,rate:String(workAmt),category:'workmanship'});
+  }
   const pricing=NI.niPricingSummary(cleanItems);
   const total=pricing.total;
   const amountPaid=Math.min(total,Math.max(0,Number(NI.$('invAmountPaid')?.value)||0));
@@ -236,6 +276,7 @@ Object.assign(NI, {
   niLoadInvoiceHistory,
   niRenderInvoiceHistory,
   niRenderHomeRecentInvoices,
+  niUpdateHomeDashboard,
   niOpenSavedInvoice,
   niDeleteInvoice,
   niNewInvoice,

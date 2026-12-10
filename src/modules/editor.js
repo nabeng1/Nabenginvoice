@@ -95,6 +95,7 @@ import "../runtime.js";
   }
 
   function renderItemRows(){
+    if (!itemsWrap) return;
     itemsWrap.innerHTML = '';
     NI.state.items.forEach((item, idx) => {
       const row = document.createElement('div');
@@ -153,19 +154,18 @@ import "../runtime.js";
     document.getElementById('pInvDueDate').textContent = NI.formatDate(dueDate) || '\u00A0';
     document.getElementById('pInvBalance').textContent = (document.getElementById('currency').value || 'Ghc')+' '+NI.niMoney(NI.niBalance(pricingPreview.total,paidPreview));
 
-    const cur = document.getElementById('currency').value || '';
+    const cur = document.getElementById('currency').value || 'Ghc';
     document.getElementById('pRateHeader').innerHTML = 'Unit Cost<br>' + NI.escapeHtml(cur);
     document.getElementById('pAmountHeader').innerHTML = 'Sub Total<br>' + NI.escapeHtml(cur);
 
     const body = document.getElementById('pItemsBody');
     body.innerHTML = '';
-    let total = 0;
-    NI.state.items.forEach(item => {
+    const materialItems=(NI.state.items||[]).filter(item=>item && item.category!=='workmanship');
+    materialItems.forEach(item => {
       const qtyNum = parseFloat(item.qty) || 0;
       const rateNum = parseFloat(item.rate) || 0;
       const hasContent = item.qty || item.desc || item.rate;
       const amount = qtyNum * rateNum;
-      if (hasContent) total += amount;
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td class="qty-cell">${item.qty ? NI.escapeHtml(item.qty) : '&nbsp;'}</td>
@@ -176,11 +176,29 @@ import "../runtime.js";
       body.appendChild(tr);
     });
 
+    // Workmanship as its own line on the invoice when amount > 0
+    const workAmt = NI.niWorkmanshipAmount();
+    const workDesc = (document.getElementById('workmanshipDesc')?.value || '').trim() || 'Workmanship';
+    if (workAmt > 0) {
+      const tr = document.createElement('tr');
+      tr.className = 'ni-workmanship-row';
+      tr.innerHTML = `
+        <td class="qty-cell">1</td>
+        <td class="desc-cell">${NI.escapeHtml(workDesc)}</td>
+        <td class="num">${NI.fmt(workAmt)}</td>
+        <td class="num">${NI.fmt(workAmt)}</td>
+      `;
+      body.appendChild(tr);
+    }
+
     const pricing=NI.niPricingSummary(NI.state.items||[]);
     document.getElementById('pTotal').textContent = NI.fmt(pricing.total);
-    if(NI.$('pSubtotal'))NI.$('pSubtotal').textContent=(document.getElementById('currency').value||'Ghc')+' '+NI.niMoney(pricing.subtotal);
-    if(NI.$('pDiscount'))NI.$('pDiscount').textContent=(document.getElementById('currency').value||'Ghc')+' '+NI.niMoney(pricing.discountAmount);
-    if(NI.$('pTax'))NI.$('pTax').textContent=(document.getElementById('currency').value||'Ghc')+' '+NI.niMoney(pricing.taxAmount);
+    if(NI.$('pSubtotal'))NI.$('pSubtotal').textContent=cur+' '+NI.niMoney(pricing.subtotal);
+    if(NI.$('pDiscount'))NI.$('pDiscount').textContent=cur+' '+NI.niMoney(pricing.discountAmount);
+    if(NI.$('pTax'))NI.$('pTax').textContent=cur+' '+NI.niMoney(pricing.taxAmount);
+    if(NI.$('pWorkmanship'))NI.$('pWorkmanship').textContent=cur+' '+NI.niMoney(pricing.workmanship);
+    if(NI.$('invMaterialsPreview'))NI.$('invMaterialsPreview').textContent=cur+' '+NI.niMoney(pricing.materials);
+    if(NI.$('invWorkmanshipPreview'))NI.$('invWorkmanshipPreview').textContent=cur+' '+NI.niMoney(pricing.workmanship);
   }
 
   // Expose editor helpers through the shared NI namespace because other modules
@@ -196,13 +214,13 @@ import "../runtime.js";
     applySavedInvoiceDesign
   });
 
-  addItemBtn.addEventListener('click', () => {
+  if (addItemBtn) addItemBtn.addEventListener('click', () => {
     NI.state.items.push({ qty: '', desc: '', rate: '' });
     NI.renderItemRows();
     NI.renderPreview();
   });
 
-  printBtn.addEventListener('click', async () => {
+  if (printBtn) printBtn.addEventListener('click', async () => {
     const button = printBtn;
     const sheet = document.getElementById('sheet');
 
@@ -283,70 +301,76 @@ import "../runtime.js";
     }
   });
 
-  logoInput.addEventListener('change', () => {
-    const file = logoInput.files[0];
-    if (!file) return;
-    if (!['image/png','image/jpeg','image/jpg'].includes(file.type)) { alert('Please upload a PNG or JPG logo.'); logoInput.value=''; return; }
-    if (file.size > 2 * 1024 * 1024) { alert('Logo must be 2MB or smaller.'); logoInput.value=''; return; }
-    const reader = new FileReader();
-    reader.onload = () => {
-      NI.state.niProfileLogoFile=file;
-      NI.state.niProfileLogoDataUrl=reader.result;
-      NI.niApplyLogoToEditor(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
+  // Logo is managed in Business Profile only — keep listener only if input exists
+  if (logoInput) {
+    logoInput.addEventListener('change', () => {
+      const file = logoInput.files[0];
+      if (!file) return;
+      if (!['image/png','image/jpeg','image/jpg'].includes(file.type)) { alert('Please upload a PNG or JPG logo.'); logoInput.value=''; return; }
+      if (file.size > 2 * 1024 * 1024) { alert('Logo must be 2MB or smaller.'); logoInput.value=''; return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        NI.state.niProfileLogoFile=file;
+        NI.state.niProfileLogoDataUrl=reader.result;
+        NI.niApplyLogoToEditor(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
 
 
   // ---------- DIGITAL SIGNATURE ----------
   const signatureInput = document.getElementById('signatureInput');
   const signaturePreview = document.getElementById('signaturePreview');
-  const removeSignatureBtn = document.getElementById('removeSignatureBtn');
+  const removeSignatureBtn = document.querySelector('#invoiceApp #removeSignatureBtn') || document.getElementById('removeSignatureBtn');
   const digitalSignatureRow = document.getElementById('digitalSignatureRow');
   const pSignature = document.getElementById('pSignature');
 
-  signatureInput.addEventListener('change', () => {
-    const file = signatureInput.files[0];
-    if (!file) return;
+  if (signatureInput) {
+    signatureInput.addEventListener('change', () => {
+      const file = signatureInput.files[0];
+      if (!file) return;
 
-    if (!['image/png', 'image/jpeg', 'image/jpg'].includes(file.type)) {
-      alert('Please upload a PNG or JPG signature image.');
-      signatureInput.value = '';
-      return;
-    }
+      if (!['image/png', 'image/jpeg', 'image/jpg'].includes(file.type)) {
+        alert('Please upload a PNG or JPG signature image.');
+        signatureInput.value = '';
+        return;
+      }
 
-    if (file.size > 2 * 1024 * 1024) {
-      alert('Signature image must be 2MB or smaller.');
-      signatureInput.value = '';
-      return;
-    }
+      if (file.size > 2 * 1024 * 1024) {
+        alert('Signature image must be 2MB or smaller.');
+        signatureInput.value = '';
+        return;
+      }
 
-    const reader = new FileReader();
+      const reader = new FileReader();
 
-    reader.onload = () => {
-      const src = reader.result;
+      reader.onload = () => {
+        const src = reader.result;
+        if (signaturePreview) signaturePreview.innerHTML = `<img src="${src}" alt="Digital signature">`;
+        if (pSignature) pSignature.src = src;
+        if (digitalSignatureRow) digitalSignatureRow.style.display = 'flex';
+      };
 
-      signaturePreview.innerHTML = `<img src="${src}" alt="Digital signature">`;
-      pSignature.src = src;
-      digitalSignatureRow.style.display = 'flex';
-    };
+      reader.readAsDataURL(file);
+    });
+  }
 
-    reader.readAsDataURL(file);
-  });
+  if (removeSignatureBtn) {
+    removeSignatureBtn.addEventListener('click', () => {
+      if (signatureInput) signatureInput.value = '';
+      if (signaturePreview) signaturePreview.innerHTML = '<span>No signature</span>';
+      if (pSignature) pSignature.removeAttribute('src');
+      if (digitalSignatureRow) digitalSignatureRow.style.display = 'none';
+    });
+  }
 
-  removeSignatureBtn.addEventListener('click', () => {
-    signatureInput.value = '';
-    signaturePreview.innerHTML = '<span>No signature</span>';
-    pSignature.removeAttribute('src');
-    digitalSignatureRow.style.display = 'none';
-  });
-
-  ['bizName','bizAddress','bizTel','clientName','clientAddress','clientNumber','invDate','invNumber','invDueDate','invPaymentDate','currency']
+  ['bizName','bizAddress','bizTel','clientName','clientAddress','clientNumber','invDate','invNumber','invDueDate','invPaymentDate','currency','workmanshipDesc','workmanshipAmount']
     .forEach(id => {
       const el=document.getElementById(id);
       if(el)el.addEventListener('input',()=>{ NI.renderPreview(); NI.niUpdatePaymentPreview(); });
     });
-  ['invAmountPaid','invPaymentStatus','invPaymentMethod','invDiscountType','invDiscountValue','invTaxRate'].forEach(id=>{ const el=document.getElementById(id); if(el)el.addEventListener('input',NI.niUpdatePaymentPreview); if(el)el.addEventListener('change',NI.niUpdatePaymentPreview); });
+  ['invAmountPaid','invPaymentStatus','invPaymentMethod','invDiscountType','invDiscountValue','invTaxRate','workmanshipAmount'].forEach(id=>{ const el=document.getElementById(id); if(el)el.addEventListener('input',()=>{ NI.renderPreview(); NI.niUpdatePaymentPreview(); }); if(el)el.addEventListener('change',()=>{ NI.renderPreview(); NI.niUpdatePaymentPreview(); }); });
 
   document.getElementById('invDate').value = NI.niToday();
   document.getElementById('invDueDate').value = NI.niToday();

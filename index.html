@@ -218,7 +218,7 @@
     <section class="ni-revenue-card">
       <div class="ni-revenue-head">
         <div>
-          <h3>Monthly Revenue</h3>
+          <h3 id="monthlyRevenueTitle">Monthly Revenue</h3>
           <strong class="ni-revenue-total" id="monthlyRevenueTotal">—</strong>
         </div>
         <span class="ni-revenue-badge" id="monthlyRevenueBadge">This year</span>
@@ -408,30 +408,14 @@
 <div class="form-panel">
 <p class="brand"><span class="ni-form-brand"><img data-ni-brand-logo src="/assets/nabeng-invoice-logo.png" alt="Nabeng Invoice logo"><strong>Nabeng Invoice Generator</strong></span></p>
 <p class="brand-sub">Create a clean, professional invoice. Your preview updates instantly as you type.</p>
+<!-- Business details come from Profile; kept as hidden fields for preview/save -->
+<input type="hidden" id="bizName" value=""/>
+<input type="hidden" id="bizAddress" value=""/>
+<input type="hidden" id="bizTel" value=""/>
+<div class="logo-preview" id="logoPreview" style="display:none" aria-hidden="true"><span>No logo</span></div>
+<input type="file" id="logoInput" accept="image/*" style="display:none" aria-hidden="true"/>
 <fieldset>
-<legend>Business</legend>
-<div class="field">
-<label>Logo</label>
-<div class="logo-upload">
-<div class="logo-preview" id="logoPreview"><span>No logo</span></div>
-<label class="file-btn">Upload logo<input accept="image/*" id="logoInput" style="display:none;" type="file"/></label>
-</div>
-</div>
-<div class="field">
-<label for="bizName">Business name</label>
-<input id="bizName" value="Nabeng Print Media"/>
-</div>
-<div class="field">
-<label for="bizAddress">Address</label>
-<input id="bizAddress" value="Awutu Bawjiase, Near D/A Basic School"/>
-</div>
-<div class="field">
-<label for="bizTel">Phone</label>
-<input id="bizTel" value="0599581301 / 0201443088"/>
-</div>
-</fieldset>
-<fieldset>
-<legend>Client &amp; invoice info</legend>
+<legend>Customer &amp; invoice info</legend>
 <div class="field">
 <label for="invoiceCustomer">Saved customer</label>
 <select id="invoiceCustomer"><option value="">Select a saved customer or enter details below</option></select>
@@ -509,9 +493,24 @@
 </div>
 </fieldset>
 <fieldset>
-<legend>Items</legend>
+<legend>Materials</legend>
+<p class="ni-fieldset-hint">List material / product costs here.</p>
 <div id="itemsWrap"></div>
-<button class="add-item" id="addItemBtn" type="button">+ Add row</button>
+<button class="add-item" id="addItemBtn" type="button">+ Add material row</button>
+<div class="ni-balance-preview" style="margin-top:12px"><span>Materials subtotal</span><strong id="invMaterialsPreview">Ghc 0.00</strong></div>
+</fieldset>
+<fieldset>
+<legend>Workmanship</legend>
+<p class="ni-fieldset-hint">Labour / service charge for this job (optional).</p>
+<div class="field">
+<label for="workmanshipDesc">Description</label>
+<input id="workmanshipDesc" placeholder="e.g. Installation, labour, fitting"/>
+</div>
+<div class="field">
+<label for="workmanshipAmount">Amount</label>
+<input id="workmanshipAmount" type="number" min="0" step="0.01" value="0" placeholder="0.00"/>
+</div>
+<div class="ni-balance-preview"><span>Workmanship</span><strong id="invWorkmanshipPreview">Ghc 0.00</strong></div>
 </fieldset>
 <fieldset>
 <legend>Currency</legend>
@@ -601,6 +600,7 @@
 <div><span>Subtotal</span><strong id="pSubtotal">0.00</strong></div>
 <div><span>Discount</span><strong id="pDiscount">0.00</strong></div>
 <div><span>Tax</span><strong id="pTax">0.00</strong></div>
+<div><span>Workmanship</span><strong id="pWorkmanship">0.00</strong></div>
 </div>
 <div class="total-wrap">
 <div class="total-box">
