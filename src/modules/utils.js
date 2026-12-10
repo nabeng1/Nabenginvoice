@@ -25,7 +25,8 @@ function niWorkmanshipAmount(){
 function niPricingSummary(invoiceItems){
   const materials=NI.niInvoiceTotalFromItems(invoiceItems);
   const workmanship=NI.niWorkmanshipAmount();
-  const subtotal=materials+workmanship;
+  // Subtotal represents goods/services only; workmanship is a separate charge.
+  const subtotal=materials;
   const type=NI.$('invDiscountType')?.value||'none';
   const value=Math.max(0,Number(NI.$('invDiscountValue')?.value)||0);
   const discount=type==='percent'?Math.min(subtotal,subtotal*value/100):type==='amount'?Math.min(subtotal,value):0;
@@ -41,7 +42,7 @@ function niPricingSummary(invoiceItems){
     discountAmount:discount,
     taxRate,
     taxAmount:tax,
-    total:taxable+tax
+    total:taxable+tax+workmanship
   };
 }
 function niPaymentStatusFromAmount(total,paid,dueDate){ return NI.niCalculateStatus(total,paid,dueDate,'unpaid'); }
