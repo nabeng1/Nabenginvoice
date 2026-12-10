@@ -1996,3 +1996,12 @@ body{background:var(--ni-bg);color:var(--ni-text)}
 @media print{
   #sheet .sheet-watermark{opacity:.10 !important;}
 }
+
+/* Business logo on payment receipts + subtle watermark */
+.ni-receipt{position:relative;isolation:isolate;overflow:hidden}
+.ni-receipt-watermark{position:absolute;z-index:0;pointer-events:none;left:50%;top:54%;width:min(62%,300px);height:300px;object-fit:contain;transform:translate(-50%,-50%);opacity:.075;filter:grayscale(1)}
+.ni-receipt-content{position:relative;z-index:1}
+.ni-receipt-business{display:flex;align-items:center;gap:12px;min-width:0}
+.ni-receipt-logo{width:58px;height:58px;object-fit:contain;flex:0 0 auto;background:transparent}
+.ni-receipt-brand strong{display:block}
+@media print{.ni-receipt-watermark{opacity:.08}}
