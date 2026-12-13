@@ -1,5 +1,6 @@
 import "./style.css";
 import "./runtime.js";
+import "./modules/seasonal.js";
 import "./modules/utils.js";
 import "./modules/auth.js";
 import "./modules/profile.js";

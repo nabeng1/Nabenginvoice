@@ -2005,3 +2005,27 @@ body{background:var(--ni-bg);color:var(--ni-text)}
 .ni-receipt-logo{width:58px;height:58px;object-fit:contain;flex:0 0 auto;background:transparent}
 .ni-receipt-brand strong{display:block}
 @media print{.ni-receipt-watermark{opacity:.08}}
+
+/* NABENG INVOICE — seasonal Christmas / New Year experience */
+.ni-seasonal-snow{position:fixed;inset:0;z-index:6000;overflow:hidden;pointer-events:none;contain:strict}
+.ni-seasonal-flake{position:absolute;top:-28px;color:#b8d9e9;text-shadow:0 1px 5px rgba(255,255,255,.8);animation:ni-seasonal-fall linear infinite;will-change:transform}
+@keyframes ni-seasonal-fall{0%{transform:translate3d(0,-30px,0) rotate(0deg)}50%{transform:translate3d(24px,55vh,0) rotate(180deg)}100%{transform:translate3d(-12px,110vh,0) rotate(360deg)}}
+.ni-seasonal-overlay{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:20px;background:rgba(7,20,17,.66);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);animation:ni-seasonal-fade .25s ease both}
+.ni-seasonal-card{position:relative;width:min(470px,100%);box-sizing:border-box;overflow:hidden;padding:38px 34px 30px;text-align:center;color:#f8fafc;border:1px solid rgba(226,190,105,.55);border-radius:23px;background:radial-gradient(ellipse at 50% -10%,rgba(222,185,105,.18),transparent 52%),linear-gradient(145deg,#123d31,#09251f 72%);box-shadow:0 28px 90px rgba(0,0,0,.38);font-family:Inter,Arial,sans-serif}
+.ni-seasonal-card:before,.ni-seasonal-card:after{content:"✦";position:absolute;color:rgba(230,198,125,.65);font-size:18px}
+.ni-seasonal-card:before{top:20px;left:22px}.ni-seasonal-card:after{right:22px;bottom:20px}
+.ni-seasonal-close{position:absolute;top:12px;right:14px;width:34px;height:34px;border:1px solid rgba(255,255,255,.22);border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:23px;line-height:1;cursor:pointer}
+.ni-seasonal-emblem{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 15px;border:1px solid rgba(229,195,121,.55);border-radius:50%;background:rgba(255,255,255,.07);font-size:39px}
+.ni-seasonal-eyebrow{margin:0 0 9px;color:#e6c77f;font-size:10px;font-weight:800;letter-spacing:.22em}
+.ni-seasonal-card h2{margin:0;color:#fff8e9;font:700 clamp(31px,7vw,43px)/1.12 Georgia,"Times New Roman",serif;letter-spacing:-.035em}
+.ni-seasonal-message{max-width:360px;margin:17px auto 0;color:rgba(245,248,246,.86);font-size:13px;line-height:1.8}
+.ni-seasonal-rule{display:flex;align-items:center;gap:12px;max-width:185px;margin:21px auto 14px;color:#e6c77f}
+.ni-seasonal-rule:before,.ni-seasonal-rule:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(230,199,127,.7))}.ni-seasonal-rule:after{transform:rotate(180deg)}
+.ni-seasonal-signoff{margin:0;color:rgba(255,255,255,.75);font-size:12px}.ni-seasonal-signoff strong{color:#f0d99e}
+.ni-seasonal-continue{width:100%;margin-top:24px;padding:13px 18px;border:0;border-radius:11px;background:linear-gradient(100deg,#d9b66c,#f0d99e);color:#18372d;font-size:12px;font-weight:800;cursor:pointer;transition:transform .18s ease,filter .18s ease}
+.ni-seasonal-continue:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.ni-seasonal-card.is-newyear{background:radial-gradient(ellipse at 50% -10%,rgba(222,185,105,.2),transparent 52%),linear-gradient(145deg,#172e4c,#101c35 72%)}
+.ni-seasonal-leaving{animation:ni-seasonal-fade-out .22s ease both}
+@keyframes ni-seasonal-fade{from{opacity:0}to{opacity:1}}@keyframes ni-seasonal-fade-out{to{opacity:0}}
+@media(max-width:520px){.ni-seasonal-card{padding:34px 23px 25px;border-radius:19px}.ni-seasonal-message{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.ni-seasonal-flake{animation:none;display:none}.ni-seasonal-overlay,.ni-seasonal-leaving{animation:none}.ni-seasonal-continue{transition:none}}
