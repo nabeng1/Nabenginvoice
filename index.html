@@ -389,7 +389,17 @@
   <div class="ni-report-breakdown" id="reportBreakdown"></div>
 </div>
 <div class="ni-dash-card ni-history-card ni-hidden" id="invoiceHistoryPanel"><div class="ni-history-head"><div><h3>Invoice History</h3><p>Track invoices, payments, balances and due dates.</p></div><button class="ni-small-btn" id="refreshInvoicesBtn">Refresh</button></div>
+<div class="ni-archive-summary">
+  <div class="ni-archive-summary-head"><strong>Yearly Records</strong><span id="invoiceArchiveTitle">Year 2026</span></div>
+  <div class="ni-archive-metrics">
+    <div><small>Invoices</small><strong id="invoiceArchiveCount">0</strong></div>
+    <div><small>Invoice value</small><strong id="invoiceArchiveTotal">Ghc 0.00</strong></div>
+    <div><small>Collected</small><strong id="invoiceArchiveCollected">Ghc 0.00</strong></div>
+    <div><small>Outstanding</small><strong id="invoiceArchiveBalance">Ghc 0.00</strong></div>
+  </div>
+</div>
 <div class="ni-history-tools">
+  <select id="invoiceHistoryYear" aria-label="Filter invoices by year"><option value="2026">2026</option></select>
   <input id="invoiceHistorySearch" type="search" placeholder="Search invoice number or client...">
   <select id="invoiceHistoryStatus">
     <option value="all">All statuses</option>
@@ -422,7 +432,7 @@
 </div>
 <div class="field">
 <label for="clientName">Client's name</label>
-<input id="clientName" placeholder="e.g. Thierry Asare Boabeng"/>
+<input id="clientName" placeholder="e.g. Leticia Osardu"/>
 </div>
 <div class="row2">
 <div class="field">
