@@ -234,8 +234,8 @@ function niNewInvoice(){
   NI.$('invAmountPaid').value='0';
   NI.$('invPaymentStatus').value='unpaid';
   NI.$('invPaymentMethod').value='';
-  NI.$('invDiscountType').value='none';NI.$('invDiscountValue').value='0';NI.$('invTaxRate').value='0';
-  if(NI.$('workmanshipAmount'))NI.$('workmanshipAmount').value='0';
+  NI.$('invDiscountType').value='none';NI.$('invDiscountValue').value='';NI.$('invTaxRate').value='';
+  if(NI.$('workmanshipAmount'))NI.$('workmanshipAmount').value='';
   NI.renderItemRows(); NI.renderPreview(); NI.niUpdatePaymentPreview();
   NI.niGenerateInvoiceNumber();
 }

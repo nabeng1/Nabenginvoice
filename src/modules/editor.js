@@ -15,9 +15,7 @@ import "../runtime.js";
   const designOptions = [
     {id:'classic',name:'Modern Classic'},
     {id:'minimal',name:'Minimal'},
-    {id:'creative',name:'Creative'},
-    {id:'ledger',name:'Executive Ledger'},
-    {id:'signature',name:'Signature Luxe'}
+    {id:'creative',name:'Creative'}
   ];
   const accentOptions = [
     {name:'Blue',value:'#2563eb'},{name:'Green',value:'#16a34a'},
@@ -31,13 +29,25 @@ import "../runtime.js";
     try { return JSON.parse(localStorage.getItem(designStorageKey()) || '{}'); }
     catch { return {}; }
   }
-  function applyInvoiceDesign(template, accent, save=true){
-    const sheet=document.getElementById('sheet');
-    if(!sheet)return;
+  function updateDesignPreview(template, accent){
+    const preview=document.getElementById('niTemplatePreviewSheet');
+    const nameEl=document.getElementById('niTemplatePreviewName');
+    if(!preview)return;
     const safeTemplate=designOptions.some(x=>x.id===template)?template:'classic';
     const safeAccent=accentOptions.some(x=>x.value===accent)?accent:'#2563eb';
-    sheet.dataset.template=safeTemplate;
-    sheet.style.setProperty('--invoice-accent',safeAccent);
+    const label=designOptions.find(d=>d.id===safeTemplate)?.name||'Modern Classic';
+    preview.dataset.template=safeTemplate;
+    preview.style.setProperty('--invoice-accent',safeAccent);
+    if(nameEl) nameEl.textContent=label;
+  }
+  function applyInvoiceDesign(template, accent, save=true){
+    const sheet=document.getElementById('sheet');
+    const safeTemplate=designOptions.some(x=>x.id===template)?template:'classic';
+    const safeAccent=accentOptions.some(x=>x.value===accent)?accent:'#2563eb';
+    if(sheet){
+      sheet.dataset.template=safeTemplate;
+      sheet.style.setProperty('--invoice-accent',safeAccent);
+    }
     document.querySelectorAll('input[name="niTemplate"]').forEach(input=>{input.checked=input.value===safeTemplate;});
     const t=document.getElementById('niTemplateSelect');
     const c=document.getElementById('niAccentSelect');
@@ -47,6 +57,7 @@ import "../runtime.js";
       btn.classList.toggle('is-selected',btn.dataset.colour===safeAccent);
       btn.setAttribute('aria-pressed',String(btn.dataset.colour===safeAccent));
     });
+    updateDesignPreview(safeTemplate,safeAccent);
     if(save){
       try{localStorage.setItem(designStorageKey(),JSON.stringify({template:safeTemplate,accent:safeAccent}));}
       catch(e){console.warn('Could not save invoice design preference',e);}
@@ -59,11 +70,50 @@ import "../runtime.js";
     controls.id='niDesignControls'; controls.className='ni-design-controls ni-dashboard-design ni-hidden';
     controls.innerHTML=`
       <div class="ni-design-heading"><div><strong>Invoice appearance</strong><span>Set the default design for new invoices</span></div><span class="ni-design-tag">YOUR BRAND</span></div>
-      <label class="ni-design-label">Choose a template</label>
-      <div class="ni-template-options">${designOptions.map(d=>`<label class="ni-template-option"><input type="radio" name="niTemplate" value="${d.id}"><span class="ni-template-mini" data-mini="${d.id}"><i></i><b></b><em></em></span><span>${d.name}</span></label>`).join('')}</div>
-      <label class="ni-design-label">Choose an accent colour</label>
-      <div class="ni-design-colours">${accentOptions.map(c=>`<button type="button" class="ni-design-swatch" data-colour="${c.value}" aria-label="${c.name}" title="${c.name}"><i></i><span>${c.name}</span></button>`).join('')}</div>
-      <div class="ni-design-note"><span>ⓘ</span> Saved as your default for new invoices. The editor and PDF output will use this design. Your business logo is also added as a subtle watermark.</div>`;
+      <div class="ni-design-layout">
+        <div class="ni-design-picker">
+          <label class="ni-design-label">Choose a template</label>
+          <div class="ni-template-options">${designOptions.map(d=>`<label class="ni-template-option"><input type="radio" name="niTemplate" value="${d.id}"><span class="ni-template-mini" data-mini="${d.id}"><i></i><b></b><em></em></span><span>${d.name}</span></label>`).join('')}</div>
+          <label class="ni-design-label">Choose an accent colour</label>
+          <div class="ni-design-colours">${accentOptions.map(c=>`<button type="button" class="ni-design-swatch" data-colour="${c.value}" aria-label="${c.name}" title="${c.name}"><i></i><span>${c.name}</span></button>`).join('')}</div>
+          <div class="ni-design-note"><span>ⓘ</span> Saved as your default for new invoices. The editor and PDF output will use this design. Your business logo is also added as a subtle watermark.</div>
+        </div>
+        <aside class="ni-design-preview" aria-label="Template preview">
+          <div class="ni-design-preview-head">
+            <strong>Live preview</strong>
+            <span id="niTemplatePreviewName">Modern Classic</span>
+          </div>
+          <div class="ni-design-preview-frame">
+            <div class="ni-tpl-preview" id="niTemplatePreviewSheet" data-template="classic">
+              <div class="ni-tpl-head">
+                <div class="ni-tpl-logo">LOGO</div>
+                <div class="ni-tpl-biz">
+                  <strong>Your Business</strong>
+                  <span>Accra, Ghana</span>
+                  <span>Tel: 055 000 0000</span>
+                </div>
+              </div>
+              <div class="ni-tpl-band">INVOICE</div>
+              <div class="ni-tpl-meta">
+                <div><small>Client</small><b>Sample Client</b></div>
+                <div><small>Invoice #</small><b>INV-00124</b></div>
+                <div><small>Date</small><b>17 Dec 2026</b></div>
+                <div><small>Due</small><b>24 Dec 2026</b></div>
+              </div>
+              <div class="ni-tpl-table">
+                <div class="ni-tpl-tr head"><span>Qty</span><span>Description</span><span>Amount</span></div>
+                <div class="ni-tpl-tr"><span>2</span><span>Design package</span><span>800.00</span></div>
+                <div class="ni-tpl-tr"><span>1</span><span>Printing service</span><span>350.00</span></div>
+                <div class="ni-tpl-tr"><span>3</span><span>Delivery</span><span>120.00</span></div>
+              </div>
+              <div class="ni-tpl-total">
+                <span>TOTAL</span>
+                <strong>1,270.00</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>`;
     const actions=dashboard.querySelector('.ni-actions');
     if(actions) actions.insertAdjacentElement('afterend',controls); else dashboard.querySelector('.ni-dash-main')?.appendChild(controls);
     controls.querySelectorAll('input[name="niTemplate"]').forEach(input=>input.addEventListener('change',()=>{const prefs=readDesignPrefs();applyInvoiceDesign(input.value,prefs.accent||'#2563eb');}));
@@ -197,6 +247,11 @@ import "../runtime.js";
     if(NI.$('pDiscount'))NI.$('pDiscount').textContent=cur+' '+NI.niMoney(pricing.discountAmount);
     if(NI.$('pTax'))NI.$('pTax').textContent=cur+' '+NI.niMoney(pricing.taxAmount);
     if(NI.$('pWorkmanship'))NI.$('pWorkmanship').textContent=cur+' '+NI.niMoney(pricing.workmanship);
+    const optionalRows = { discount: pricing.discountAmount > 0, tax: pricing.taxAmount > 0, workmanship: pricing.workmanship > 0 };
+    Object.entries(optionalRows).forEach(([name, show]) => {
+      const row = document.querySelector(`[data-optional-charge="${name}"]`);
+      if (row) row.style.display = show ? '' : 'none';
+    });
     if(NI.$('invMaterialsPreview'))NI.$('invMaterialsPreview').textContent=cur+' '+NI.niMoney(pricing.materials);
     if(NI.$('invWorkmanshipPreview'))NI.$('invWorkmanshipPreview').textContent=cur+' '+NI.niMoney(pricing.workmanship);
   }
@@ -319,51 +374,7 @@ import "../runtime.js";
   }
 
 
-  // ---------- DIGITAL SIGNATURE ----------
-  const signatureInput = document.getElementById('signatureInput');
-  const signaturePreview = document.getElementById('signaturePreview');
-  const removeSignatureBtn = document.querySelector('#invoiceApp #removeSignatureBtn') || document.getElementById('removeSignatureBtn');
-  const digitalSignatureRow = document.getElementById('digitalSignatureRow');
-  const pSignature = document.getElementById('pSignature');
-
-  if (signatureInput) {
-    signatureInput.addEventListener('change', () => {
-      const file = signatureInput.files[0];
-      if (!file) return;
-
-      if (!['image/png', 'image/jpeg', 'image/jpg'].includes(file.type)) {
-        alert('Please upload a PNG or JPG signature image.');
-        signatureInput.value = '';
-        return;
-      }
-
-      if (file.size > 2 * 1024 * 1024) {
-        alert('Signature image must be 2MB or smaller.');
-        signatureInput.value = '';
-        return;
-      }
-
-      const reader = new FileReader();
-
-      reader.onload = () => {
-        const src = reader.result;
-        if (signaturePreview) signaturePreview.innerHTML = `<img src="${src}" alt="Digital signature">`;
-        if (pSignature) pSignature.src = src;
-        if (digitalSignatureRow) digitalSignatureRow.style.display = 'flex';
-      };
-
-      reader.readAsDataURL(file);
-    });
-  }
-
-  if (removeSignatureBtn) {
-    removeSignatureBtn.addEventListener('click', () => {
-      if (signatureInput) signatureInput.value = '';
-      if (signaturePreview) signaturePreview.innerHTML = '<span>No signature</span>';
-      if (pSignature) pSignature.removeAttribute('src');
-      if (digitalSignatureRow) digitalSignatureRow.style.display = 'none';
-    });
-  }
+  // Digital signature is managed in Profile and applied via NI.niApplySignatureToEditor
 
   ['bizName','bizAddress','bizTel','clientName','clientAddress','clientNumber','invDate','invNumber','invDueDate','invPaymentDate','currency','workmanshipDesc','workmanshipAmount']
     .forEach(id => {

@@ -73,6 +73,11 @@ function niUpdatePaymentPreview(){
   if(pDisc)pDisc.textContent=cur+' '+NI.niMoney(pricing.discountAmount);
   if(pTax)pTax.textContent=cur+' '+NI.niMoney(pricing.taxAmount);
   if(pWork)pWork.textContent=cur+' '+NI.niMoney(pricing.workmanship);
+  const optionalRows={discount:pricing.discountAmount>0,tax:pricing.taxAmount>0,workmanship:pricing.workmanship>0};
+  Object.entries(optionalRows).forEach(([name,show])=>{
+    const row=document.querySelector(`[data-optional-charge="${name}"]`);
+    if(row)row.style.display=show?'':'none';
+  });
 }
 
 Object.assign(NI, {

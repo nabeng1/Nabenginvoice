@@ -485,10 +485,10 @@
 <legend>Pricing adjustments</legend>
 <div class="row2">
 <div class="field"><label for="invDiscountType">Discount</label><select id="invDiscountType"><option value="none">No discount</option><option value="amount">Fixed amount</option><option value="percent">Percentage</option></select></div>
-<div class="field"><label for="invDiscountValue">Discount value</label><input id="invDiscountValue" type="number" min="0" step="0.01" value="0" placeholder="0.00"/></div>
+<div class="field"><label for="invDiscountValue">Discount value</label><input id="invDiscountValue" type="number" min="0" step="0.01" placeholder="Enter discount"/></div>
 </div>
 <div class="row2">
-<div class="field"><label for="invTaxRate">Tax rate (%)</label><input id="invTaxRate" type="number" min="0" step="0.01" value="0" placeholder="0.00"/></div>
+<div class="field"><label for="invTaxRate">Tax rate (%)</label><input id="invTaxRate" type="number" min="0" step="0.01" placeholder="Enter tax rate"/></div>
 <div class="field"><label>Calculated total</label><div class="ni-balance-preview"><span>Invoice total</span><strong id="invTotalPreview">Ghc 0.00</strong></div></div>
 </div>
 </fieldset>
@@ -508,7 +508,7 @@
 </div>
 <div class="field">
 <label for="workmanshipAmount">Amount</label>
-<input id="workmanshipAmount" type="number" min="0" step="0.01" value="0" placeholder="0.00"/>
+<input id="workmanshipAmount" type="number" min="0" step="0.01" placeholder="Enter amount"/>
 </div>
 <div class="ni-balance-preview"><span>Workmanship</span><strong id="invWorkmanshipPreview">Ghc 0.00</strong></div>
 </fieldset>
@@ -519,22 +519,7 @@
 <input id="currency" value="Ghc"/>
 </div>
 </fieldset>
-<fieldset>
-<legend>Digital Signature</legend>
-<div class="signature-upload">
-<div class="signature-preview" id="signaturePreview">
-<span>No signature</span>
-</div>
-<div class="signature-actions">
-<label class="signature-btn">
-            Upload Signature
-            <input accept="image/png,image/jpeg,image/jpg" id="signatureInput" style="display:none;" type="file"/>
-</label>
-<button class="signature-remove" id="removeSignatureBtn" type="button">Remove</button>
-<small>PNG or JPG • Transparent background recommended</small>
-</div>
-</div>
-</fieldset>
+<p class="ni-editor-signature-hint">Digital signature is managed in <strong>Profile</strong>. If you have one saved, it is added to this invoice automatically.</p>
 <div class="ni-editor-bottom-actions"><button class="ni-secondary-btn ni-save-invoice-btn" id="saveInvoiceBtn" type="button"><i class="fas fa-save" aria-hidden="true"></i> Save Invoice</button><button class="print-btn" id="printBtn">Download PDF</button><button class="ni-secondary-btn" id="receiptBtn" type="button">Receipt</button><button class="ni-secondary-btn" id="whatsappBtn" type="button">WhatsApp</button></div>
 </div>
 <!-- ============ PREVIEW ============ -->
@@ -598,9 +583,9 @@
 </table>
 <div class="ni-preview-summary" id="pSummary">
 <div><span>Subtotal</span><strong id="pSubtotal">0.00</strong></div>
-<div><span>Discount</span><strong id="pDiscount">0.00</strong></div>
-<div><span>Tax</span><strong id="pTax">0.00</strong></div>
-<div><span>Workmanship</span><strong id="pWorkmanship">0.00</strong></div>
+<div data-optional-charge="discount"><span>Discount</span><strong id="pDiscount">0.00</strong></div>
+<div data-optional-charge="tax"><span>Tax</span><strong id="pTax">0.00</strong></div>
+<div data-optional-charge="workmanship"><span>Workmanship</span><strong id="pWorkmanship">0.00</strong></div>
 </div>
 <div class="total-wrap">
 <div class="total-box">

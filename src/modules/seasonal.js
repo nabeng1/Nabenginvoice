@@ -8,6 +8,11 @@
   const isNewYearSeason = month === 0 && now.getDate() <= 7;
   if (!isChristmasSeason && !isNewYearSeason) return;
 
+  // Festive logo hats (Christmas only) — UI chrome only, never on invoice PDF sheet
+  if (isChristmasSeason) {
+    document.body.classList.add("ni-festive-christmas");
+  }
+
   const seasonKey = isChristmasSeason
     ? `ni-seasonal-christmas-${year}`
     : `ni-seasonal-newyear-${year}`;
