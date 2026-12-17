@@ -509,7 +509,8 @@ table.items tbody td.desc-cell{text-align:left}
   margin-top:26px;
   position:relative;
   overflow:hidden;
-  background:color-mix(in srgb, var(--invoice-accent, #2563eb) 28%, #0b1220);
+  /* solid hex vars set by JS — html2canvas cannot parse color-mix() */
+  background:var(--invoice-accent-dark, #0b1220);
 }
 
 .footer-strip .band{
@@ -517,7 +518,7 @@ table.items tbody td.desc-cell{text-align:left}
   inset:0;
   background:linear-gradient(
     90deg,
-    color-mix(in srgb, var(--invoice-accent, #2563eb) 22%, #0b1220) 0 62%,
+    var(--invoice-accent-dark, #0b1220) 0 62%,
     var(--invoice-accent, #2563eb) 62% 100%
   );
 }
@@ -526,15 +527,8 @@ table.items tbody td.desc-cell{text-align:left}
   position:absolute;
   left:0;top:0;bottom:0;
   width:48%;
-  background:color-mix(in srgb, var(--invoice-accent, #2563eb) 55%, #0b1220);
+  background:var(--invoice-accent-mid, #1e3a8a);
   clip-path:polygon(0 0,100% 0,84% 100%,0 100%);
-}
-
-/* Ensure footer inherits accent from the sheet */
-#sheet .footer-strip,
-#sheet .footer-strip .band,
-#sheet .footer-strip .wedge{
-  /* uses --invoice-accent set on #sheet */
 }
 
 
@@ -1142,7 +1136,7 @@ body{background:var(--ni-bg);color:var(--ni-text)}
 .ni-tpl-preview[data-template="minimal"] .ni-tpl-band{background:transparent;color:var(--invoice-accent);text-align:right;font-size:16px;letter-spacing:.08em;padding:10px 16px 0;margin:0}
 .ni-tpl-preview[data-template="minimal"] .ni-tpl-tr.head{background:#fff;color:var(--invoice-accent);border-bottom:1px solid #cfd5df}
 .ni-tpl-preview[data-template="minimal"] .ni-tpl-total{background:#fff;color:var(--invoice-accent);border:1px solid var(--invoice-accent)}
-.ni-tpl-preview[data-template="creative"] .ni-tpl-head{border-left:8px solid var(--invoice-accent);background:linear-gradient(110deg,color-mix(in srgb,var(--invoice-accent) 12%,white),white 70%)}
+.ni-tpl-preview[data-template="creative"] .ni-tpl-head{border-left:8px solid var(--invoice-accent);background:linear-gradient(110deg,rgba(37,99,235,.12),white 70%)}
 .ni-tpl-preview[data-template="creative"] .ni-tpl-band{border-radius:7px}
 .ni-tpl-preview[data-template="ledger"]{border-radius:2px}
 .ni-tpl-preview[data-template="ledger"] .ni-tpl-head{background:#f1f5f9;border-bottom:1px solid #cbd5e1}

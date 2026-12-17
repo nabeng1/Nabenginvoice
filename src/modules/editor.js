@@ -29,6 +29,28 @@ import "../runtime.js";
     try { return JSON.parse(localStorage.getItem(designStorageKey()) || '{}'); }
     catch { return {}; }
   }
+  /** Mix accent with a base colour → solid #rrggbb (html2canvas-safe) */
+  function mixHex(accent, base, amount){
+    const parse=(h)=>{
+      const s=String(h||'').replace('#','').trim();
+      const full=s.length===3?s.split('').map(c=>c+c).join(''):s;
+      if(full.length!==6) return [15,23,42];
+      return [0,2,4].map(i=>parseInt(full.slice(i,i+2),16)||0);
+    };
+    const [ar,ag,ab]=parse(accent);
+    const [br,bg,bb]=parse(base);
+    const t=Math.max(0,Math.min(1,amount));
+    const ch=(a,b)=>Math.round(a*t+b*(1-t));
+    const hex=(n)=>n.toString(16).padStart(2,'0');
+    return `#${hex(ch(ar,br))}${hex(ch(ag,bg))}${hex(ch(ab,bb))}`;
+  }
+  function setAccentVars(el, accent){
+    if(!el) return;
+    const safe=accent||'#2563eb';
+    el.style.setProperty('--invoice-accent', safe);
+    el.style.setProperty('--invoice-accent-dark', mixHex(safe, '#0b1220', 0.28));
+    el.style.setProperty('--invoice-accent-mid', mixHex(safe, '#0b1220', 0.55));
+  }
   function updateDesignPreview(template, accent){
     const preview=document.getElementById('niTemplatePreviewSheet');
     const nameEl=document.getElementById('niTemplatePreviewName');
@@ -37,7 +59,7 @@ import "../runtime.js";
     const safeAccent=accentOptions.some(x=>x.value===accent)?accent:'#2563eb';
     const label=designOptions.find(d=>d.id===safeTemplate)?.name||'Modern Classic';
     preview.dataset.template=safeTemplate;
-    preview.style.setProperty('--invoice-accent',safeAccent);
+    setAccentVars(preview, safeAccent);
     if(nameEl) nameEl.textContent=label;
   }
   function applyInvoiceDesign(template, accent, save=true){
@@ -46,7 +68,7 @@ import "../runtime.js";
     const safeAccent=accentOptions.some(x=>x.value===accent)?accent:'#2563eb';
     if(sheet){
       sheet.dataset.template=safeTemplate;
-      sheet.style.setProperty('--invoice-accent',safeAccent);
+      setAccentVars(sheet, safeAccent);
     }
     document.querySelectorAll('input[name="niTemplate"]').forEach(input=>{input.checked=input.value===safeTemplate;});
     const t=document.getElementById('niTemplateSelect');
