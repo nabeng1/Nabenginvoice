@@ -42,6 +42,7 @@ function niWire(){
   onChange('invoiceCustomer',NI.niApplySelectedCustomer);
   onInput('invoiceHistorySearch',NI.niRenderInvoiceHistory);
   onChange('invoiceHistoryStatus',NI.niRenderInvoiceHistory);
+  onChange('invoiceHistoryYear',NI.niRenderInvoiceHistory);
 
   onClick('editorSignOut',NI.niSignOut);
   onClick('backDashboardBtn',()=>{NI.niLoadInvoiceHistory();NI.niOpenDashboard();});

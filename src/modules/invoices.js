@@ -14,17 +14,26 @@ async function niGenerateInvoiceNumber(){
 async function niLoadInvoiceHistory(){
   const list=NI.$('invoiceHistoryList'); if(!list||!NI.state.niSupabase||!NI.state.niSession)return;
   list.innerHTML='<div class="ni-history-empty">Loading invoices...</div>';
-  const {data,error}=await NI.state.niSupabase.from('invoices').select('id,invoice_number,client_name,invoice_date,due_date,total,amount_paid,balance_due,currency,status,payment_date,payment_method,created_at').eq('user_id',NI.state.niSession.id).order('created_at',{ascending:false}).limit(100);
+  const fields='id,invoice_number,client_name,invoice_date,due_date,total,amount_paid,balance_due,currency,status,payment_date,payment_method,created_at';
+  let data=[],from=0,batch=1000,error=null;
+  while(true){
+    const page=await NI.state.niSupabase.from('invoices').select(fields).eq('user_id',NI.state.niSession.id).order('created_at',{ascending:false}).range(from,from+batch-1);
+    if(page.error){error=page.error;break;}
+    data=data.concat(page.data||[]);
+    if(!page.data||page.data.length<batch)break;
+    from+=batch;
+  }
   if(error){ console.error(error); list.innerHTML=`<div class="ni-history-empty">Unable to load invoice history: ${NI.niEscape(error.message)}</div>`; return; }
-  if(!data?.length){ list.innerHTML='<div class="ni-history-empty">No invoices yet. Create your first invoice and it will appear here.</div>'; return; }
-  window.niInvoiceHistoryData=data.map(inv=>({...inv,status:NI.niCalculateStatus(inv.total,inv.amount_paid,inv.due_date,inv.status)}));
+  if(!data.length){ window.niAllInvoiceHistoryData=[]; window.niInvoiceHistoryData=[]; list.innerHTML='<div class="ni-history-empty">No invoices yet. Create your first invoice and it will appear here.</div>'; niPopulateInvoiceYears([]); niUpdateYearArchiveSummary([],String(new Date().getFullYear())); niRenderHomeRecentInvoices(); return; }
+  window.niAllInvoiceHistoryData=data.map(inv=>({...inv,status:NI.niCalculateStatus(inv.total,inv.amount_paid,inv.due_date,inv.status)}));
+  niPopulateInvoiceYears(window.niAllInvoiceHistoryData);
   NI.niRenderInvoiceHistory();
   niRenderHomeRecentInvoices();
 }
 
 function niRenderHomeRecentInvoices(){
   const tbody=NI.$('homeRecentInvoices'); if(!tbody)return;
-  const data=window.niInvoiceHistoryData||[];
+  const data=window.niAllInvoiceHistoryData||window.niInvoiceHistoryData||[];
   const rows=data.slice(0,5);
   if(!rows.length){
     tbody.innerHTML='<tr><td colspan="5" class="ni-table-empty">No saved invoices yet. Create an invoice and it will appear here.</td></tr>';
@@ -175,11 +184,46 @@ function niUpdateHomeDashboard(data){
   if(nameEl&&homeName)homeName.textContent=nameEl.textContent||'User';
 }
 
+function niInvoiceYear(inv){
+  const raw=inv.invoice_date||inv.created_at||'';
+  const match=String(raw).match(/^(\d{4})/);
+  return match?Number(match[1]):new Date().getFullYear();
+}
+
+function niPopulateInvoiceYears(invoices){
+  const select=NI.$('invoiceHistoryYear'); if(!select)return;
+  const currentYear=new Date().getFullYear();
+  const previous=window.niArchiveYearInitialized?select.value:String(currentYear);
+  const years=new Set([currentYear, ...((invoices||[]).map(niInvoiceYear))]);
+  const sorted=[...years].filter(Number.isFinite).sort((a,b)=>b-a);
+  select.innerHTML='<option value="all">All years</option>'+sorted.map(y=>`<option value="${y}">${y}</option>`).join('');
+  select.value=(previous==='all'||sorted.includes(Number(previous)))?previous:String(currentYear);
+  window.niArchiveYearInitialized=true;
+}
+
+function niUpdateYearArchiveSummary(rows,year){
+  const total=(rows||[]).reduce((sum,x)=>sum+(Number(x.total)||0),0);
+  const collected=(rows||[]).reduce((sum,x)=>sum+(Number(x.amount_paid)||0),0);
+  const balance=(rows||[]).reduce((sum,x)=>sum+NI.niBalance(x.total,x.amount_paid),0);
+  const set=(id,value)=>{const el=NI.$(id);if(el)el.textContent=value;};
+  const currency=rows?.[0]?.currency||'Ghc';
+  set('invoiceArchiveTitle',year==='all'?'All Years':`Year ${year}`);
+  set('invoiceArchiveCount',String(rows?.length||0));
+  set('invoiceArchiveTotal',`${currency} ${NI.niMoney(total)}`);
+  set('invoiceArchiveCollected',`${currency} ${NI.niMoney(collected)}`);
+  set('invoiceArchiveBalance',`${currency} ${NI.niMoney(balance)}`);
+}
+
 function niRenderInvoiceHistory(){
   const list=NI.$('invoiceHistoryList'); if(!list)return;
   const q=(NI.$('invoiceHistorySearch')?.value||'').trim().toLowerCase();
   const filter=NI.$('invoiceHistoryStatus')?.value||'all';
-  const rows=(window.niInvoiceHistoryData||[]).filter(inv=>{
+  const year=NI.$('invoiceHistoryYear')?.value||String(new Date().getFullYear());
+  const all=window.niAllInvoiceHistoryData||[];
+  const yearRows=all.filter(inv=>year==='all'||niInvoiceYear(inv)===Number(year));
+  window.niInvoiceHistoryData=yearRows;
+  niUpdateYearArchiveSummary(yearRows,year);
+  const rows=yearRows.filter(inv=>{
     const matchesSearch=!q || String(inv.invoice_number||'').toLowerCase().includes(q) || String(inv.client_name||'').toLowerCase().includes(q);
     return matchesSearch && (filter==='all'||inv.status===filter);
   });

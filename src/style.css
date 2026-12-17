@@ -2553,3 +2553,15 @@ body.ni-festive-christmas .ni-form-brand::after{
 @keyframes ni-seasonal-fade{from{opacity:0}to{opacity:1}}@keyframes ni-seasonal-fade-out{to{opacity:0}}
 @media(max-width:520px){.ni-seasonal-card{padding:34px 23px 25px;border-radius:19px}.ni-seasonal-message{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.ni-seasonal-flake{animation:none;display:none}.ni-seasonal-overlay,.ni-seasonal-leaving{animation:none}.ni-seasonal-continue{transition:none}}
+
+/* Yearly invoice archive */
+.ni-archive-summary{margin:14px 0 18px;padding:16px;border:1px solid var(--border,#e5e7eb);border-radius:14px;background:var(--card,#fff)}
+.ni-archive-summary-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.ni-archive-summary-head strong{font-size:14px;font-weight:800}
+.ni-archive-summary-head span{font-size:12px;font-weight:700;color:var(--primary,#ff6b00);background:rgba(255,107,0,.09);padding:6px 10px;border-radius:999px}
+.ni-archive-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ni-archive-metrics>div{min-width:0;padding:10px 11px;border-radius:10px;background:var(--surface,#f6f7f9)}
+.ni-archive-metrics small{display:block;font-size:11px;color:var(--muted,#64748b);margin-bottom:5px}
+.ni-archive-metrics strong{display:block;font-size:14px;overflow-wrap:anywhere}
+#invoiceHistoryYear{min-width:125px;font-weight:700}
+@media(max-width:650px){.ni-archive-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ni-archive-summary{padding:12px}.ni-archive-metrics strong{font-size:13px}}
