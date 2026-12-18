@@ -249,6 +249,9 @@ async function niLoadUser(user){
   await NI.niLoadCustomers();
   await NI.niLoadInvoiceHistory();
   NI.niOpenDashboard();
+  // Merry Christmas / New Year greeting, then developer feedback
+  try { NI.niShowSeasonalGreeting?.(); } catch (_) {}
+  setTimeout(() => { try { NI.niMaybeShowDevFeedback?.(); } catch (_) {} }, 1200);
 }
 
 async function niHandleAuthCallback() {
@@ -448,6 +451,76 @@ async function niSubmitContactForm(e) {
 
 async function niSignOut(){ if(NI.state.niSupabase) await NI.state.niSupabase.auth.signOut(); NI.state.niSession=null;NI.state.niProfile=null;NI.niOpenLanding(); }
 
+/* Developer WhatsApp contact (from Contact page) */
+const NI_DEV_WHATSAPP = '233599581301';
+
+function niOpenDevWhatsApp(prefill){
+  const name = NI.state?.niProfile?.full_name || NI.state?.niSession?.email || 'a Nabeng Invoice user';
+  const email = NI.state?.niSession?.email || '';
+  let text = (prefill && String(prefill).trim()) || '';
+  if(!text){
+    text = `Hello, I'm ${name}${email ? ' ('+email+')' : ''} using Nabeng Invoice. `;
+  }else{
+    text = `Hello, I'm ${name}${email ? ' ('+email+')' : ''}.\n\n${text}`;
+  }
+  const url = `https://wa.me/${NI_DEV_WHATSAPP}?text=${encodeURIComponent(text)}`;
+  window.open(url, '_blank', 'noopener');
+}
+
+function niMaybeShowDevFeedback(){
+  try{
+    if(localStorage.getItem('ni-dev-feedback-dont-ask') === '1') return;
+    if(sessionStorage.getItem('ni-dev-feedback-shown') === '1') return;
+  }catch(_){ /* continue even if storage is blocked */ }
+
+  const showNow = () => {
+    try{
+      if(sessionStorage.getItem('ni-dev-feedback-shown') === '1') return;
+    }catch(_){}
+    // Wait until Christmas/New Year overlay is gone so this is visible
+    if(NI.niIsSeasonalVisible?.() || document.querySelector('.ni-seasonal-overlay')){
+      const once = () => {
+        window.removeEventListener('ni-seasonal-closed', once);
+        setTimeout(showNow, 350);
+      };
+      window.addEventListener('ni-seasonal-closed', once);
+      // Safety fallback if close event is missed
+      setTimeout(() => {
+        if(!document.querySelector('.ni-seasonal-overlay')) showNow();
+      }, 8000);
+      return;
+    }
+    const modal = NI.$('devFeedbackModal');
+    if(!modal) return;
+    const ta = NI.$('devFeedbackMessage');
+    if(ta) ta.value = '';
+    modal.classList.remove('ni-hidden');
+    try{ sessionStorage.setItem('ni-dev-feedback-shown', '1'); }catch(_){}
+  };
+
+  showNow();
+}
+
+function niCloseDevFeedback(){
+  const modal = NI.$('devFeedbackModal');
+  if(modal) modal.classList.add('ni-hidden');
+}
+
+function niDevFeedbackLater(){
+  niCloseDevFeedback();
+}
+
+function niDevFeedbackDontAsk(){
+  try{ localStorage.setItem('ni-dev-feedback-dont-ask', '1'); }catch(_){}
+  niCloseDevFeedback();
+}
+
+function niDevFeedbackSend(){
+  const msg = NI.$('devFeedbackMessage')?.value?.trim() || '';
+  niCloseDevFeedback();
+  niOpenDevWhatsApp(msg || 'I have some feedback about Nabeng Invoice.');
+}
+
 Object.assign(NI, {
   niInitSupabase,
   niOpenAuth,
@@ -467,6 +540,12 @@ Object.assign(NI, {
   niOpenAbout,
   niOpenContact,
   niSubmitContactForm,
+  niOpenDevWhatsApp,
+  niMaybeShowDevFeedback,
+  niCloseDevFeedback,
+  niDevFeedbackLater,
+  niDevFeedbackDontAsk,
+  niDevFeedbackSend,
 });
 
 

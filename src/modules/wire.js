@@ -264,6 +264,13 @@ onClick('aboutSignIn', () => NI.niOpenAuth('signin'));
 onClick('contactSignIn', () => NI.niOpenAuth('signin'));
 
 onSubmit('contactForm', NI.niSubmitContactForm);
+
+// Developer WhatsApp + post-login feedback
+onClick('devWhatsAppBtn', () => NI.niOpenDevWhatsApp());
+onClick('closeDevFeedbackModal', NI.niCloseDevFeedback);
+onClick('devFeedbackLaterBtn', NI.niDevFeedbackLater);
+onClick('devFeedbackDontAskBtn', NI.niDevFeedbackDontAsk);
+onClick('devFeedbackSendBtn', NI.niDevFeedbackSend);
 }
 Object.assign(NI, {
   niWire

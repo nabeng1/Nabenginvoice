@@ -34,7 +34,6 @@
   <div class="ni-nav-actions">
     <button class="ni-btn ni-btn-outline" id="landingSignIn">Sign In</button>
     <button class="ni-btn ni-btn-primary" id="landingSignUp">Create Account</button>
-	<button class="ni-btn ni-btn-primary" href ="income.html"><a href="income.html">Splitter</a></button>
   </div>
 </nav>
 <div class="ni-hero">
@@ -153,6 +152,9 @@
   <div class="ni-user-chip">
     <button type="button" class="ni-theme-btn" id="themeToggleBtn" aria-label="Toggle dark mode" title="Toggle light / dark">
       <i class="fas fa-moon" id="themeIcon"></i>
+    </button>
+    <button type="button" class="ni-theme-btn ni-whatsapp-btn" id="devWhatsAppBtn" aria-label="Message developer on WhatsApp" title="Message the developer">
+      <i class="fab fa-whatsapp" aria-hidden="true"></i>
     </button>
     <span class="ni-avatar" id="dashAvatar" aria-label="User account"><i class="fas fa-user" aria-hidden="true"></i></span>
     <span id="dashUserName">User</span>
@@ -622,6 +624,26 @@
 
 <div class="ni-modal ni-hidden" id="paymentModal"><div class="ni-modal-card"><div class="ni-modal-head"><div><h3>Record Payment</h3><p id="paymentModalInvoice">Invoice payment</p></div><button class="ni-modal-close" id="closePaymentModal">&times;</button></div><div class="ni-modal-grid"><div class="ni-field"><label>Amount</label><input id="recordPaymentAmount" type="number" min="0.01" step="0.01"></div><div class="ni-field"><label>Payment date</label><input id="recordPaymentDate" type="date"></div><div class="ni-field"><label>Payment method</label><select id="recordPaymentMethod"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option><option>Card</option><option>Other</option></select></div><div class="ni-field"><label>Reference</label><input id="recordPaymentReference" placeholder="Transaction / receipt reference"></div><div class="ni-field ni-modal-full"><label>Notes</label><textarea id="recordPaymentNotes" rows="3" placeholder="Optional payment notes"></textarea></div></div><div class="ni-modal-actions"><button class="ni-small-btn" id="cancelPaymentBtn">Cancel</button><button class="ni-btn ni-btn-primary" id="savePaymentBtn">Save Payment</button></div></div></div>
 <div class="ni-modal ni-hidden" id="receiptModal"><div class="ni-modal-card ni-receipt-modal"><div class="ni-modal-head"><div><h3>Payment Receipt</h3><p>Ready to download or share.</p></div><button class="ni-modal-close" id="closeReceiptModal">&times;</button></div><div id="receiptContent"></div><div class="ni-modal-actions"><button class="ni-small-btn" id="closeReceiptBtn">Close</button><button class="ni-btn ni-btn-primary" id="downloadReceiptBtn">Download Receipt PDF</button></div></div></div>
+<div class="ni-modal ni-hidden" id="devFeedbackModal">
+  <div class="ni-modal-card ni-feedback-card">
+    <div class="ni-modal-head">
+      <div>
+        <h3>Message the developer?</h3>
+        <p>Have feedback, a question, or something to report? You can message the developer on WhatsApp.</p>
+      </div>
+      <button class="ni-modal-close" id="closeDevFeedbackModal" aria-label="Close">&times;</button>
+    </div>
+    <div class="ni-field ni-modal-full">
+      <label for="devFeedbackMessage">Your message (optional)</label>
+      <textarea id="devFeedbackMessage" rows="4" placeholder="Tell us what you think, any issues, or ideas for improvement…"></textarea>
+    </div>
+    <div class="ni-modal-actions ni-feedback-actions">
+      <button type="button" class="ni-small-btn" id="devFeedbackLaterBtn">Maybe later</button>
+      <button type="button" class="ni-small-btn" id="devFeedbackDontAskBtn">Don't ask again</button>
+      <button type="button" class="ni-btn ni-btn-primary" id="devFeedbackSendBtn"><i class="fab fa-whatsapp" aria-hidden="true"></i> Send on WhatsApp</button>
+    </div>
+  </div>
+</div>
 <!-- Phase 4 adds recurring invoices, expenses and business reporting. -->
 <script type="module" src="/src/main.js"></script>
 
